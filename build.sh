@@ -141,10 +141,13 @@ else
     scripts/config --file out/.config -d KSU
 fi
 
-# Match the working LineageOS kernel configuration: no LTO/CFI/SCS or KPROBES.
-scripts/config --file out/.config     -d LTO_CLANG     -d CFI_CLANG     -d SHADOW_CALL_STACK     -d KPROBES     -d MEMFD_ASHMEM_SHIM     -d KFENCE
+# LineageOS 24.0 ships LTO/CFI/SCS with AOSP clang 22; ZyC-Clang 15 builds keep them off.
+# elish loads no vendor kernel modules, so this does not affect module loading.
+# MEMFD_ASHMEM_SHIM stays enabled: the Android 17 ROM kernel enables it.
+scripts/config --file out/.config     -d LTO_CLANG     -d CFI_CLANG     -d SHADOW_CALL_STACK     -d KPROBES     -d KFENCE     -e MEMFD_ASHMEM_SHIM
 
 make $MAKE_ARGS olddefconfig
+grep -qx 'CONFIG_MEMFD_ASHMEM_SHIM=y' out/.config
 if [ $KSU_ENABLE -eq 1 ]; then
     grep -qx 'CONFIG_KSU=y' out/.config
     grep -qx 'CONFIG_KSU_MANUAL_HOOK=y' out/.config
@@ -166,6 +169,7 @@ cp out/.config kernel.config
     echo "resukisu_commit=$RESUKISU_COMMIT"
     echo "anykernel_commit=$ANYKERNEL_COMMIT"
     echo "device=$TARGET_DEVICE"
+    echo "rom=lineage-24.0-20261013-UNOFFICIAL-elish"
     echo "hook=manual"
     echo "susfs=disabled"
     echo "kpm=disabled"
